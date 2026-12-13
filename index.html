@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poker Polacco: gioca contro computer che conoscono le probabilità</title>
+<meta name="description" content="Il Poker Polacco nel browser: chiamate sulle carte di tutti, dubito, e avversari che calcolano le probabilità. Con un calcolatore di probabilità da accendere quando vuoi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231E3A5C'/%3E%3Crect x='9' y='6' width='14' height='20' rx='2' fill='%23FBF8F1'/%3E%3Ctext x='16' y='21' font-size='12' text-anchor='middle' fill='%23C0392B'%3E%E2%99%A5%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<div class="pagina">
+
+  <header class="testata">
+    <div class="titolo">
+      <h1>Poker Polacco</h1>
+      <p>Ognuno vede solo le sue carte, ma si chiama su quelle di tutti.</p>
+    </div>
+    <div class="testata-azioni">
+      <span id="statistiche" class="statistiche" aria-live="polite"></span>
+      <button id="nuova" type="button">Nuova partita</button>
+    </div>
+  </header>
+
+  <main class="tavolo" id="tavolo">
+    <!-- impostazioni iniziali -->
+    <section id="preparazione" class="preparazione" aria-labelledby="prep-titolo">
+      <h2 id="prep-titolo">Prepara il tavolo</h2>
+      <form id="form-prep" autocomplete="off">
+        <div class="campo">
+          <label for="num">Giocatori al tavolo, tu compreso</label>
+          <div class="cursore">
+            <input id="num" name="num" type="range" min="2" max="10" value="4">
+            <output id="num-val" for="num">4</output>
+          </div>
+        </div>
+        <fieldset class="campo">
+          <legend>Avversari</legend>
+          <label class="scelta"><input type="radio" name="livello" value="principiante">
+            <span><b>Principianti.</b> Calcolano la probabilità con le sole carte che hanno in mano e dubitano sotto il 50%.</span></label>
+          <label class="scelta"><input type="radio" name="livello" value="esperto">
+            <span><b>Esperti.</b> Ascoltano: chi chiama una carta di solito ce l'ha. Dubitano sotto il 50%.</span></label>
+          <label class="scelta"><input type="radio" name="livello" value="campione" checked>
+            <span><b>Campioni.</b> Ascoltano e dubitano solo sotto la soglia migliore dell'articolo: 50% in due, 40% in tre, 30% in quattro, 20% da cinque in su.</span></label>
+        </fieldset>
+        <fieldset class="campo">
+          <legend>Velocità degli avversari</legend>
+          <div class="in-riga">
+            <label><input type="radio" name="velocita" value="1400"> Lenti</label>
+            <label><input type="radio" name="velocita" value="800" checked> Normali</label>
+            <label><input type="radio" name="velocita" value="250"> Rapidi</label>
+          </div>
+        </fieldset>
+        <label class="interruttore"><input type="checkbox" name="calcolatore" checked>
+          <span>Calcolatore di probabilità acceso</span></label>
+        <button type="submit" class="primario grande">Inizia la partita</button>
+      </form>
+    </section>
+
+    <!-- partita -->
+    <section id="partita" class="partita" hidden>
+      <div id="avversari" class="avversari" aria-label="Avversari"></div>
+
+      <div class="centro">
+        <div id="sul-tavolo" class="sul-tavolo" aria-live="polite"></div>
+        <ol id="storia" class="storia" aria-label="Chiamate di questo giro"></ol>
+        <div id="esito" class="esito" hidden></div>
+      </div>
+
+      <div class="mia-zona">
+        <div class="mia-mano">
+          <h2>Le tue carte</h2>
+          <div id="mie-carte" class="carte"></div>
+          <p id="mie-info" class="tenue"></p>
+        </div>
+        <div id="mossa" class="mossa" aria-label="La tua mossa">
+          <div id="categorie" class="categorie" role="group" aria-label="Categoria"></div>
+          <div id="valori" class="valori"></div>
+          <p id="anteprima" class="anteprima"></p>
+          <div class="bottoni">
+            <button id="chiama" type="button" class="primario">Chiama</button>
+            <button id="dubito" type="button" class="dubito">Dubito</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <aside class="laterale" aria-label="Calcolatore e regole">
+    <section id="calcolatore" class="calcolatore">
+      <div class="calc-testa">
+        <h2>Calcolatore</h2>
+        <label class="interruttore piccolo"><input id="calc-on" type="checkbox" checked>
+          <span>acceso</span></label>
+      </div>
+      <div id="calc-corpo"></div>
+    </section>
+
+    <details class="spiegazione">
+      <summary>Le regole</summary>
+      <ul>
+        <li>All'inizio ognuno ha una carta. A turno si fa una chiamata più alta della
+          precedente oppure si dice <em>dubito</em>.</li>
+        <li>Le chiamate riguardano tutte le carte sul tavolo: «coppia di 6» è vera se tra
+          tutti ci sono almeno due 6.</li>
+        <li>Al <em>dubito</em> si scoprono le carte. Se la chiamata è vera perde chi ha
+          dubitato, altrimenti chi l'ha fatta.</li>
+        <li>Chi perde riceve una carta in più e apre il giro dopo. Alla quinta carta è
+          fuori. Vince l'ultimo rimasto.</li>
+        <li>Dal basso: carta alta, coppia, scala, doppia coppia, tris, full, poker,
+          scala colore. Il colore non esiste; la doppia coppia batte la scala.</li>
+      </ul>
+    </details>
+    <details class="spiegazione">
+      <summary>Come pensano i computer</summary>
+      <p>Tutti calcolano in modo esatto la probabilità che una chiamata sia vera, date le
+        carte che hanno in mano: le carte degli altri sono un sottoinsieme a caso di
+        quelle che non vedono.</p>
+      <p>Esperti e campioni ascoltano anche le chiamate: simulano 1500 possibili mani
+        degli altri e danno meno peso, un decimo per ogni chiamata, a quelle in cui chi
+        ha chiamato non ha nessuna carta dei valori che ha nominato.</p>
+      <p>Poi dubitano se la probabilità della chiamata sul tavolo è sotto la loro soglia;
+        altrimenti rilanciano sulla chiamata più probabile tra quelle più alte. Nessuno
+        bluffa di proposito.</p>
+    </details>
+  </aside>
+
+  <nav class="scala-wrap" aria-label="Scala delle chiamate">
+    <div class="scala-testa">
+      <h2>Scala delle chiamate</h2>
+      <p class="tenue">306 gradini, dal basso.</p>
+    </div>
+    <canvas id="scala" class="scala" role="img"
+      aria-label="Le 306 chiamate in ordine, con la chiamata sul tavolo"></canvas>
+    <div id="scala-tip" class="scala-tip" hidden></div>
+  </nav>
+
+</div>
+<script src="js/motore.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
